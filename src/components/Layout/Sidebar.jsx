@@ -101,51 +101,51 @@ const Sidebar = () => {
         { key: "categories", label: "Categories", icon: <Category />, path: "/products/categories" },
       ],
     },
-    {
-      key: "orders",
-      label: t("orders"),
-      icon: <ShoppingCart />,
-      path: "/orders",
-      children: [
-        { key: "all-orders", label: "All Orders", icon: <ViewList />, path: "/orders" },
-        { key: "pending-orders", label: "Pending", icon: <Assignment />, path: "/orders/pending" },
-        { key: "shipping", label: "Shipping", icon: <LocalShipping />, path: "/orders/shipping" },
-        { key: "payments", label: "Payments", icon: <Payment />, path: "/orders/payments" },
-      ],
-    },
-    {
-      key: "customers",
-      label: t("customers"),
-      icon: <People />,
-      path: "/customers",
-      children: [
-        { key: "all-customers", label: "All Customers", icon: <Group />, path: "/customers" },
-        { key: "add-customer", label: "Add Customer", icon: <PersonAdd />, path: "/customers/add" },
-      ],
-    },
-    {
-      key: "analytics",
-      label: t("analytics"),
-      icon: <Analytics />,
-      path: "/analytics",
-      children: [
-        { key: "overview", label: "Overview", icon: <TrendingUp />, path: "/analytics" },
-        { key: "sales-report", label: "Sales Report", icon: <BarChart />, path: "/analytics/sales" },
-        { key: "customer-analytics", label: "Customer Analytics", icon: <PieChart />, path: "/analytics/customers" },
-      ],
-    },
-    {
-      key: "settings",
-      label: t("settings"),
-      icon: <Settings />,
-      path: "/settings",
-      children: [
-        { key: "profile", label: "Profile", icon: <AccountCircle />, path: "/settings/profile" },
-        { key: "security", label: "Security", icon: <Security />, path: "/settings/security" },
-        { key: "notifications", label: "Notifications", icon: <Notifications />, path: "/settings/notifications" },
-        { key: "language", label: "Language", icon: <Language />, path: "/settings/language" },
-      ],
-    },
+    // {
+    //   key: "orders",
+    //   label: t("orders"),
+    //   icon: <ShoppingCart />,
+    //   path: "/orders",
+    //   children: [
+    //     { key: "all-orders", label: "All Orders", icon: <ViewList />, path: "/orders" },
+    //     { key: "pending-orders", label: "Pending", icon: <Assignment />, path: "/orders/pending" },
+    //     { key: "shipping", label: "Shipping", icon: <LocalShipping />, path: "/orders/shipping" },
+    //     { key: "payments", label: "Payments", icon: <Payment />, path: "/orders/payments" },
+    //   ],
+    // },
+    // {
+    //   key: "customers",
+    //   label: t("customers"),
+    //   icon: <People />,
+    //   path: "/customers",
+    //   children: [
+    //     { key: "all-customers", label: "All Customers", icon: <Group />, path: "/customers" },
+    //     { key: "add-customer", label: "Add Customer", icon: <PersonAdd />, path: "/customers/add" },
+    //   ],
+    // },
+    // {
+    //   key: "analytics",
+    //   label: t("analytics"),
+    //   icon: <Analytics />,
+    //   path: "/analytics",
+    //   children: [
+    //     { key: "overview", label: "Overview", icon: <TrendingUp />, path: "/analytics" },
+    //     { key: "sales-report", label: "Sales Report", icon: <BarChart />, path: "/analytics/sales" },
+    //     { key: "customer-analytics", label: "Customer Analytics", icon: <PieChart />, path: "/analytics/customers" },
+    //   ],
+    // },
+    // {
+    //   key: "settings",
+    //   label: t("settings"),
+    //   icon: <Settings />,
+    //   path: "/settings",
+    //   children: [
+    //     { key: "profile", label: "Profile", icon: <AccountCircle />, path: "/settings/profile" },
+    //     { key: "security", label: "Security", icon: <Security />, path: "/settings/security" },
+    //     { key: "notifications", label: "Notifications", icon: <Notifications />, path: "/settings/notifications" },
+    //     { key: "language", label: "Language", icon: <Language />, path: "/settings/language" },
+    //   ],
+    // },
   ]
 
   const isActive = (path) => {
