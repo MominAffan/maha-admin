@@ -6,6 +6,7 @@ import { AuthContextProvider } from "./contexts/AuthContext"
 import { LayoutContextProvider } from "./contexts/LayoutContext"
 import AppRoutes from "./routes/AppRoutes"
 import "./styles/index.css"
+import { ToastContainer } from "react-toastify"
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <AuthContextProvider>
           <LayoutContextProvider>
             <Router>
+               <ToastContainer />
               <CssBaseline />
               <AppRoutes />
             </Router>

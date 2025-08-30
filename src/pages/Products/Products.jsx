@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState, useMemo } from "react"
+import { useState, useMemo } from "react";
 import {
   Box,
   Typography,
@@ -18,22 +18,32 @@ import {
   InputLabel,
   Select,
   Grid,
-} from "@mui/material"
-import { Search, Add, GetApp, Edit, Delete, Visibility } from "@mui/icons-material"
-import { motion } from "framer-motion"
-import { useLanguage } from "../../contexts/LanguageContext"
-import DataTable from "../../components/Common/DataTable"
-import ProductForm from "../../components/Products/ProductForm"
+} from "@mui/material";
+import {
+  Search,
+  Add,
+  GetApp,
+  Edit,
+  Delete,
+  Visibility,
+} from "@mui/icons-material";
+import { motion } from "framer-motion";
+import { useLanguage } from "../../contexts/LanguageContext";
+import DataTable from "../../components/Common/DataTable";
+import ProductForm from "../../components/Products/ProductForm";
+import axios from "axios";
+import { useEffect } from "react";
 
 const Products = () => {
-  const { t } = useLanguage()
-  const [searchTerm, setSearchTerm] = useState("")
-  const [categoryFilter, setCategoryFilter] = useState("")
-  const [statusFilter, setStatusFilter] = useState("")
-  const [filterAnchorEl, setFilterAnchorEl] = useState(null)
-  const [selectedProduct, setSelectedProduct] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [isViewOpen, setIsViewOpen] = useState(false)
+  const { t } = useLanguage();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [filterAnchorEl, setFilterAnchorEl] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isViewOpen, setIsViewOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   // Sample product data
   const [products, setProducts] = useState([
@@ -97,21 +107,45 @@ const Products = () => {
       description: "Protective phone case with multiple colors",
       createdAt: "2024-01-03",
     },
-  ])
+  ]);
 
-  const categories = ["Electronics", "Accessories", "Clothing", "Books", "Home & Garden"]
-  const statuses = ["active", "inactive", "out_of_stock"]
+  const getAllProducts = async () => {
+    try {
+      const response = await axios.get(
+        `${import.meta.env.VITE_API_BASE_URL}/api/products`,
+        {
+          headers: {
+            "Cache-Control": "no-cache",
+            Pragma: "no-cache",
+            Expires: "0",
+          },
+        }
+      );
+      setProducts(response.data);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+    }
+  };
+
+  useEffect(() => {
+    getAllProducts();
+  }, []);
+
+  const categories = ["Bagel", "Sandwich", "Focaccia","Cake","Pastry"];
+  const statuses = ["active", "inactive", "out_of_stock"];
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      const matchesSearch =
-        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.sku.toLowerCase().includes(searchTerm.toLowerCase())
-      const matchesCategory = !categoryFilter || product.category === categoryFilter
-      const matchesStatus = !statusFilter || product.status === statusFilter
-      return matchesSearch && matchesCategory && matchesStatus
-    })
-  }, [products, searchTerm, categoryFilter, statusFilter])
+    return products?.filter((product) => {
+      const matchesSearch = product.name
+        ?.toLowerCase()
+        .includes(searchTerm?.toLowerCase());
+      // product.sku.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCategory =
+        !categoryFilter || product.category === categoryFilter;
+      const matchesStatus = !statusFilter || product.status === statusFilter;
+      return matchesSearch && matchesCategory && matchesStatus;
+    });
+  }, [products, searchTerm, categoryFilter, statusFilter]);
 
   const columns = [
     {
@@ -121,15 +155,20 @@ const Products = () => {
       renderCell: (params) => (
         <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
           <img
-            src={params.value || "/placeholder.svg"}
+            src={`${import.meta.env.VITE_API_BASE_URL}/public/${params.value}`}
             alt={params.row.name}
-            style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 4 }}
+            style={{
+              width: 40,
+              height: 40,
+              objectFit: "cover",
+              borderRadius: 4,
+            }}
           />
         </Box>
       ),
     },
     { field: "name", headerName: "Product Name", flex: 1, minWidth: 200 },
-    { field: "sku", headerName: "SKU", width: 120 },
+    // { field: "sku", headerName: "SKU", width: 120 },
     { field: "category", headerName: "Category", width: 130 },
     {
       field: "price",
@@ -137,30 +176,7 @@ const Products = () => {
       width: 100,
       renderCell: (params) => `$${params.value}`,
     },
-    {
-      field: "stock",
-      headerName: "Stock",
-      width: 100,
-      renderCell: (params) => (
-        <Chip
-          label={params.value}
-          color={params.value > 20 ? "success" : params.value > 0 ? "warning" : "error"}
-          size="small"
-        />
-      ),
-    },
-    {
-      field: "status",
-      headerName: "Status",
-      width: 120,
-      renderCell: (params) => (
-        <Chip
-          label={params.value.replace("_", " ")}
-          color={params.value === "active" ? "success" : params.value === "inactive" ? "default" : "error"}
-          size="small"
-        />
-      ),
-    },
+
     {
       field: "actions",
       headerName: "Actions",
@@ -173,69 +189,114 @@ const Products = () => {
           <IconButton size="small" onClick={() => handleEdit(params.row)}>
             <Edit />
           </IconButton>
-          <IconButton size="small" onClick={() => handleDelete(params.row.id)} color="error">
+          <IconButton
+            size="small"
+            // onClick={() => handleDelete(params.row.id)}
+            onClick={() => {
+              setSelectedProduct(params.row);
+              setIsDeleteOpen(true);
+            }}
+            color="error"
+          >
             <Delete />
           </IconButton>
         </Box>
       ),
     },
-  ]
+  ];
 
   const handleView = (product) => {
-    setSelectedProduct(product)
-    setIsViewOpen(true)
-  }
+    setSelectedProduct(product);
+    setIsViewOpen(true);
+  };
 
   const handleEdit = (product) => {
-    setSelectedProduct(product)
-    setIsFormOpen(true)
-  }
+    setSelectedProduct(product);
+    setIsFormOpen(true);
+  };
 
-  const handleDelete = (productId) => {
-    setProducts((prev) => prev.filter((p) => p.id !== productId))
-  }
+  const handleDelete = async (productId) => {
+    // setProducts((prev) => prev?.filter((p) => p.id !== productId));
+    try {
+      const response = await axios.delete(
+        `${import.meta.env.VITE_API_BASE_URL}/api/products/${productId}`,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+      setIsDeleteOpen(false);
+      setIsViewOpen(false);
+      setSelectedProduct(null);
+      getAllProducts(); // refresh list from server
+      console.log("✅ Product Deleted:", response.data);
+    } catch (error) {
+      console.error("❌ Error adding product:", error);
+    }
+  };
 
   const handleAddProduct = () => {
-    setSelectedProduct(null)
-    setIsFormOpen(true)
-  }
+    setSelectedProduct(null);
+    setIsFormOpen(true);
+  };
 
-  const handleSaveProduct = (productData) => {
-    if (selectedProduct) {
-      // Update existing product
-      setProducts((prev) => prev.map((p) => (p.id === selectedProduct.id ? { ...p, ...productData } : p)))
-    } else {
-      // Add new product
-      const newProduct = {
-        ...productData,
-        id: Math.max(...products.map((p) => p.id)) + 1,
-        createdAt: new Date().toISOString().split("T")[0],
+  const handleSaveProduct = async (data) => {
+    // receives plain object from child
+    try {
+      const formData = new FormData();
+      formData.append("name", data.name);
+      formData.append("price", data.price);
+      formData.append("category", data.category);
+      if (data.image) {
+        formData.append("image", data.image);
       }
-      setProducts((prev) => [...prev, newProduct])
+      const response = await axios.put(
+        `${import.meta.env.VITE_API_BASE_URL}/api/products/${data.id}`,
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+      setIsFormOpen(false);
+      getAllProducts(); // refresh list from server
+      console.log("✅ Product Updated:", response.data);
+    } catch (error) {
+      console.error("❌ Error adding product:", error);
     }
-    setIsFormOpen(false)
-  }
+  };
 
   const handleExport = () => {
     const csvContent = [
-      ["Name", "SKU", "Category", "Price", "Stock", "Status"],
-      ...filteredProducts.map((p) => [p.name, p.sku, p.category, p.price, p.stock, p.status]),
+      ["Name", "Category", "Price", "Stock", "Status"],
+      ...filteredProducts.map((p) => [
+        p.name,
+        p.category,
+        p.price,
+        p.stock,
+        p.status,
+      ]),
     ]
       .map((row) => row.join(","))
-      .join("\n")
+      .join("\n");
 
-    const blob = new Blob([csvContent], { type: "text/csv" })
-    const url = window.URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = "products.csv"
-    a.click()
-  }
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "products.csv";
+    a.click();
+  };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
       <Box>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            mb: 3,
+          }}
+        >
           <Box>
             <Typography variant="h4" gutterBottom sx={{ fontWeight: 600 }}>
               {t("products")}
@@ -244,9 +305,13 @@ const Products = () => {
               Manage your product inventory and catalog
             </Typography>
           </Box>
-          <Button variant="contained" startIcon={<Add />} onClick={handleAddProduct}>
+          {/* <Button
+            variant="contained"
+            startIcon={<Add />}
+            onClick={handleAddProduct}
+          >
             Add Product
-          </Button>
+          </Button> */}
         </Box>
 
         {/* Filters and Search */}
@@ -267,7 +332,11 @@ const Products = () => {
 
           <FormControl sx={{ minWidth: 150 }}>
             <InputLabel>Category</InputLabel>
-            <Select value={categoryFilter} label="Category" onChange={(e) => setCategoryFilter(e.target.value)}>
+            <Select
+              value={categoryFilter}
+              label="Category"
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
               <MenuItem value="">All Categories</MenuItem>
               {categories.map((category) => (
                 <MenuItem key={category} value={category}>
@@ -277,36 +346,50 @@ const Products = () => {
             </Select>
           </FormControl>
 
-          <FormControl sx={{ minWidth: 150 }}>
-            <InputLabel>Status</InputLabel>
-            <Select value={statusFilter} label="Status" onChange={(e) => setStatusFilter(e.target.value)}>
-              <MenuItem value="">All Status</MenuItem>
-              {statuses.map((status) => (
-                <MenuItem key={status} value={status}>
-                  {status.replace("_", " ")}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          <Button variant="outlined" startIcon={<GetApp />} onClick={handleExport}>
+          {/* <Button
+            variant="outlined"
+            startIcon={<GetApp />}
+            // onClick={handleExport}
+          >
             Export
-          </Button>
+          </Button> */}
         </Box>
 
         {/* Data Table */}
-        <DataTable rows={filteredProducts} columns={columns} loading={false} pageSize={10} checkboxSelection />
+        <DataTable
+          rows={filteredProducts}
+          columns={columns}
+          loading={false}
+          pageSize={10}
+          // checkboxSelection
+        />
 
         {/* Product Form Dialog */}
-        <Dialog open={isFormOpen} onClose={() => setIsFormOpen(false)} maxWidth="md" fullWidth>
-          <DialogTitle>{selectedProduct ? "Edit Product" : "Add New Product"}</DialogTitle>
+        <Dialog
+          open={isFormOpen}
+          onClose={() => setIsFormOpen(false)}
+          maxWidth="md"
+          fullWidth
+        >
+          <DialogTitle>
+            {selectedProduct ? "Edit Product" : "Add New Product"}
+          </DialogTitle>
           <DialogContent>
-            <ProductForm product={selectedProduct} onSave={handleSaveProduct} onCancel={() => setIsFormOpen(false)} />
+            <ProductForm
+              product={selectedProduct}
+              onSave={handleSaveProduct}
+              onCancel={() => setIsFormOpen(false)}
+            />
           </DialogContent>
         </Dialog>
 
         {/* Product View Dialog */}
-        <Dialog open={isViewOpen} onClose={() => setIsViewOpen(false)} maxWidth="sm" fullWidth>
+        <Dialog
+          open={isViewOpen}
+          onClose={() => setIsViewOpen(false)}
+          maxWidth="sm"
+          fullWidth
+        >
           <DialogTitle>Product Details</DialogTitle>
           <DialogContent>
             {selectedProduct && (
@@ -314,7 +397,9 @@ const Products = () => {
                 <Grid container spacing={2}>
                   <Grid item xs={12} sm={4}>
                     <img
-                      src={selectedProduct.image || "/placeholder.svg"}
+                      src={`${import.meta.env.VITE_API_BASE_URL}/public/${
+                        selectedProduct.image
+                      }`}
                       alt={selectedProduct.name}
                       style={{ width: "100%", borderRadius: 8 }}
                     />
@@ -323,31 +408,12 @@ const Products = () => {
                     <Typography variant="h6" gutterBottom>
                       {selectedProduct.name}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" gutterBottom>
-                      SKU: {selectedProduct.sku}
-                    </Typography>
+
                     <Typography variant="body2" gutterBottom>
                       Category: {selectedProduct.category}
                     </Typography>
                     <Typography variant="body2" gutterBottom>
                       Price: ${selectedProduct.price}
-                    </Typography>
-                    <Typography variant="body2" gutterBottom>
-                      Stock: {selectedProduct.stock}
-                    </Typography>
-                    <Chip
-                      label={selectedProduct.status.replace("_", " ")}
-                      color={
-                        selectedProduct.status === "active"
-                          ? "success"
-                          : selectedProduct.status === "inactive"
-                            ? "default"
-                            : "error"
-                      }
-                      sx={{ mt: 1 }}
-                    />
-                    <Typography variant="body2" sx={{ mt: 2 }}>
-                      {selectedProduct.description}
                     </Typography>
                   </Grid>
                 </Grid>
@@ -358,9 +424,28 @@ const Products = () => {
             <Button onClick={() => setIsViewOpen(false)}>Close</Button>
           </DialogActions>
         </Dialog>
+        {/* Product DELETE Dialog */}
+        <Dialog
+          open={isDeleteOpen}
+          onClose={() => setIsViewOpen(false)}
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle>Product Details</DialogTitle>
+          <DialogContent>
+          <Typography variant="body1" gutterBottom sx={{ mt: 2 }}>
+              Are you sure you want to delete the product "
+              {selectedProduct?.name}"?
+            </Typography>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={()=>setIsDeleteOpen(false)}>Cancel</Button>
+            <Button onClick={()=>handleDelete(selectedProduct.id)}>Delete</Button>
+          </DialogActions>
+        </Dialog>
       </Box>
     </motion.div>
-  )
-}
+  );
+};
 
-export default Products
+export default Products;

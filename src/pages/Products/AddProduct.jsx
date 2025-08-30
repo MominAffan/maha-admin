@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { useState } from "react";
 import {
   Box,
   Paper,
@@ -15,58 +15,108 @@ import {
   Switch,
   FormControlLabel,
   Chip,
-} from "@mui/material"
-import { PhotoCamera, Save, Cancel } from "@mui/icons-material"
-import { motion } from "framer-motion"
-import { useLanguage } from "../../contexts/LanguageContext"
+} from "@mui/material";
+import { PhotoCamera, Save, Cancel } from "@mui/icons-material";
+import { motion } from "framer-motion";
+import { useLanguage } from "../../contexts/LanguageContext";
+import axios from "axios";
+import { useRef } from "react";
+import { LoadingButton } from "@mui/lab";
+import useToast from "../../hooks/useToast";
 
 const AddProduct = () => {
-  const { t } = useLanguage()
+  const { t } = useLanguage();
+  const [loading, setLoading] = useState(false);
   const [product, setProduct] = useState({
     name: "",
-    description: "",
+    image: "",
     price: "",
     category: "",
-    stock: "",
-    sku: "",
-    tags: [],
-    featured: false,
-    status: "active",
-  })
+  });
 
-  const [newTag, setNewTag] = useState("")
+  const [newTag, setNewTag] = useState("");
 
-  const categories = ["Electronics", "Clothing", "Books", "Home & Garden", "Sports", "Beauty"]
+  const categories = ["Bagel", "Sandwich", "Focaccia", "Cake", "Pastry"];
 
   const handleInputChange = (field, value) => {
-    setProduct((prev) => ({ ...prev, [field]: value }))
-  }
+    setProduct((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
 
   const addTag = () => {
     if (newTag.trim() && !product.tags.includes(newTag.trim())) {
       setProduct((prev) => ({
         ...prev,
         tags: [...prev.tags, newTag.trim()],
-      }))
-      setNewTag("")
+      }));
+      setNewTag("");
     }
-  }
+  };
 
   const removeTag = (tagToRemove) => {
     setProduct((prev) => ({
       ...prev,
       tags: prev.tags.filter((tag) => tag !== tagToRemove),
-    }))
-  }
+    }));
+  };
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    console.log("Product data:", product)
-    // Handle form submission
-  }
+  const fileInputRef = useRef(null);
+
+  const handleClick = () => {
+    fileInputRef.current.click(); // programmatically open file picker
+  };
+
+  const handleFileChange = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      // console.log("Selected file:", file);
+      setProduct((prev) => ({ ...prev, image: file }));
+    }
+  };
+  const { showSuccess, showError } = useToast();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true); // start loading
+
+    try {
+      const formData = new FormData();
+      formData.append("name", product.name);
+      formData.append("price", product.price);
+      formData.append("category", product.category);
+      if (product.image) {
+        formData.append("image", product.image);
+      }
+
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_BASE_URL}/api/products`,
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+      showSuccess("Product added successfully!");
+      console.log("✅ Product added:", response.data);
+
+      setProduct({
+        name: "",
+        price: "",
+        category: "",
+        image: null,
+      });
+    } catch (error) {
+      console.error("❌ Error adding product:", error);
+      showError("Something went wrong!");
+    } finally {
+      setLoading(false); // stop loading whether success or error
+    }
+  };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+    >
       <Box sx={{ p: 3 }}>
         <Typography variant="h4" gutterBottom>
           Add New Product
@@ -77,167 +127,161 @@ const AddProduct = () => {
 
         <Paper sx={{ p: 3 }}>
           <form onSubmit={handleSubmit}>
-          <Box
-  sx={{
-    display: "flex",
-    flexWrap: "wrap",
-    gap: 3
-  }}
->
-  {/* Left Section */}
-  <Box sx={{ flex: { xs: "1 1 100%", md: "2 3" }, display: "flex", flexDirection: "column", gap: 2 }}>
-    <TextField
-      fullWidth
-      label="Product Name"
-      value={product.name}
-      onChange={(e) => handleInputChange("name", e.target.value)}
-      required
-    />
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 3,
+              }}
+            >
+              {/* Left Section */}
+              <Box
+                sx={{
+                  flex: { xs: "1 1 100%", md: "2 3" },
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 2,
+                }}
+              >
+                <TextField
+                  fullWidth
+                  label="Product Name"
+                  value={product.name}
+                  onChange={(e) => handleInputChange("name", e.target.value)}
+                  required
+                />
 
-    <TextField
-      fullWidth
-      label="Description"
-      multiline
-      rows={4}
-      value={product.description}
-      onChange={(e) => handleInputChange("description", e.target.value)}
-    />
+                {/* Price & Stock */}
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+                  <TextField
+                    fullWidth
+                    label="Price"
+                    type="number"
+                    value={product.price}
+                    onChange={(e) => handleInputChange("price", e.target.value)}
+                    InputProps={{ startAdornment: "$" }}
+                    sx={{ flex: { xs: "1 1 100%", sm: "1 1 calc(50% - 8px)" } }}
+                  />
+                </Box>
 
-    {/* Price & Stock */}
-    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
-      <TextField
-        fullWidth
-        label="Price"
-        type="number"
-        value={product.price}
-        onChange={(e) => handleInputChange("price", e.target.value)}
-        InputProps={{ startAdornment: "$" }}
-        required
-        sx={{ flex: { xs: "1 1 100%", sm: "1 1 calc(50% - 8px)" } }}
-      />
+                {/* Category & SKU */}
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
+                  <FormControl
+                    fullWidth
+                    sx={{ flex: { xs: "1 1 100%", sm: "1 1 calc(50% - 8px)" } }}
+                  >
+                    <InputLabel>Category</InputLabel>
+                    <Select
+                      value={product.category}
+                      label="Category"
+                      onChange={(e) =>
+                        handleInputChange("category", e.target.value)
+                      }
+                    >
+                      {categories.map((category) => (
+                        <MenuItem key={category} value={category}>
+                          {category}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Box>
+              </Box>
 
-      <TextField
-        fullWidth
-        label="Stock Quantity"
-        type="number"
-        value={product.stock}
-        onChange={(e) => handleInputChange("stock", e.target.value)}
-        required
-        sx={{ flex: { xs: "1 1 100%", sm: "1 1 calc(50% - 8px)" } }}
-      />
-    </Box>
+              {/* Right Section */}
+              <Box
+                sx={{
+                  flex: { xs: "1 1 100%", md: "1 3" },
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 2,
+                }}
+              >
+                <Paper sx={{ p: 2 }}>
+                  <Typography variant="h6" gutterBottom>
+                    Product Image
+                  </Typography>
+                  <Box
+                    sx={{
+                      border: "2px dashed #ccc",
+                      borderRadius: 1,
+                      p: 3,
+                      textAlign: "center",
+                      cursor: "pointer",
+                    }}
+                    onClick={handleClick}
+                  >
+                    {product.image ? (
+                      // Show preview if an image is selected
+                      <Box>
+                        <img
+                          src={URL.createObjectURL(product.image)}
+                          alt="Preview"
+                          style={{
+                            maxWidth: "100%",
+                            maxHeight: 200,
+                            borderRadius: 8,
+                            objectFit: "cover",
+                          }}
+                        />
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          mt={1}
+                        >
+                          {product.image.name}
+                        </Typography>
+                      </Box>
+                    ) : (
+                      // Otherwise show upload prompt
+                      <>
+                        <PhotoCamera
+                          sx={{ fontSize: 48, color: "text.secondary", mb: 1 }}
+                        />
+                        <Typography variant="body2" color="text.secondary">
+                          Click to upload image
+                        </Typography>
+                      </>
+                    )}
 
-    {/* Category & SKU */}
-    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
-      <FormControl fullWidth sx={{ flex: { xs: "1 1 100%", sm: "1 1 calc(50% - 8px)" } }}>
-        <InputLabel>Category</InputLabel>
-        <Select
-          value={product.category}
-          onChange={(e) => handleInputChange("category", e.target.value)}
-          required
-        >
-          {categories.map((category) => (
-            <MenuItem key={category} value={category}>
-              {category}
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
-
-      <TextField
-        fullWidth
-        label="SKU"
-        value={product.sku}
-        onChange={(e) => handleInputChange("sku", e.target.value)}
-        required
-        sx={{ flex: { xs: "1 1 100%", sm: "1 1 calc(50% - 8px)" } }}
-      />
-    </Box>
-
-    {/* Tags */}
-    <Box>
-      <Box sx={{ display: "flex", gap: 1, mb: 1 }}>
-        <TextField
-          label="Add Tags"
-          value={newTag}
-          onChange={(e) => setNewTag(e.target.value)}
-          onKeyPress={(e) => e.key === "Enter" && (e.preventDefault(), addTag())}
-        />
-        <Button onClick={addTag} variant="outlined">
-          Add Tag
-        </Button>
-      </Box>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-        {product.tags.map((tag) => (
-          <Chip key={tag} label={tag} onDelete={() => removeTag(tag)} />
-        ))}
-      </Box>
-    </Box>
-  </Box>
-
-  {/* Right Section */}
-  <Box sx={{ flex: { xs: "1 1 100%", md: "1 3" }, display: "flex", flexDirection: "column", gap: 2 }}>
-    <Paper sx={{ p: 2 }}>
-      <Typography variant="h6" gutterBottom>
-        Product Image
-      </Typography>
-      <Box
-        sx={{
-          border: "2px dashed #ccc",
-          borderRadius: 1,
-          p: 3,
-          textAlign: "center",
-        }}
-      >
-        <PhotoCamera sx={{ fontSize: 48, color: "text.secondary", mb: 1 }} />
-        <Typography variant="body2" color="text.secondary">
-          Click to upload image
-        </Typography>
-        <input type="file" accept="image/*" style={{ display: "none" }} />
-      </Box>
-    </Paper>
-
-    <Paper sx={{ p: 2 }}>
-      <Typography variant="h6" gutterBottom>
-        Product Settings
-      </Typography>
-      <FormControlLabel
-        control={
-          <Switch
-            checked={product.featured}
-            onChange={(e) => handleInputChange("featured", e.target.checked)}
-          />
-        }
-        label="Featured Product"
-        sx={{ mb: 2 }}
-      />
-      <FormControl fullWidth>
-        <InputLabel>Status</InputLabel>
-        <Select value={product.status} onChange={(e) => handleInputChange("status", e.target.value)}>
-          <MenuItem value="active">Active</MenuItem>
-          <MenuItem value="draft">Draft</MenuItem>
-          <MenuItem value="archived">Archived</MenuItem>
-        </Select>
-      </FormControl>
-    </Paper>
-  </Box>
-
-  {/* Actions */}
-  <Box sx={{ display: "flex", gap: 2, justifyContent: "flex-end", flex: "1 1 100%" }}>
-    <Button variant="outlined" startIcon={<Cancel />}>
-      Cancel
-    </Button>
-    <Button type="submit" variant="contained" startIcon={<Save />}>
-      Save Product
-    </Button>
-  </Box>
-</Box>
-
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      ref={fileInputRef}
+                      onChange={handleFileChange}
+                      required
+                    />
+                  </Box>
+                </Paper>
+              </Box>
+              {/* Actions */}
+              <Box
+                sx={{
+                  display: "flex",
+                  gap: 2,
+                  justifyContent: "flex-end",
+                  flex: "1 1 100%",
+                }}
+              >
+                {/* <Button type="submit" variant="contained" startIcon={<Save />}>
+                  Save Product
+                </Button> */}
+                <LoadingButton
+                  type="submit"
+                  variant="contained"
+                  loading={loading}
+                  startIcon={<Save />}
+                >
+                  Add Product
+                </LoadingButton>
+              </Box>
+            </Box>
           </form>
         </Paper>
       </Box>
     </motion.div>
-  )
-}
+  );
+};
 
-export default AddProduct
+export default AddProduct;
